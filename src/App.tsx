@@ -611,17 +611,24 @@ export default function App() {
     ? getSpotifyTrackId(selectedEntry.spotify_url)
     : null;
 
-  const markDateVisited = (dateSlug: string) => {
-    if (visitedDates.has(dateSlug)) return;
+  useEffect(() => {
+    if (authLoading || !session || entriesLoading || entriesError || !selectedDate || !selectedEntry)
+      return;
 
-    const nextVisitedDates = new Set(visitedDates).add(dateSlug);
-    setVisitedDates(nextVisitedDates);
+    const dateSlug = getDateSlug(selectedDate);
+    setVisitedDates((previousDates) => {
+      if (previousDates.has(dateSlug)) return previousDates;
+      return new Set(previousDates).add(dateSlug);
+    });
+  }, [authLoading, session, entriesLoading, entriesError, selectedDate, selectedEntry]);
+
+  useEffect(() => {
     try {
-      window.localStorage.setItem(VISITED_DATES_STORAGE_KEY, JSON.stringify([...nextVisitedDates]));
+      window.localStorage.setItem(VISITED_DATES_STORAGE_KEY, JSON.stringify([...visitedDates]));
     } catch (error: unknown) {
       console.error("Could not save visited dates to local storage.", error);
     }
-  };
+  }, [visitedDates]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -837,7 +844,6 @@ export default function App() {
                         <a
                           key={dateSlug}
                           href={revealed ? `#/date/${dateSlug}` : undefined}
-                          onClick={revealed ? () => markDateVisited(dateSlug) : undefined}
                           aria-disabled={!revealed}
                           className={`group relative min-h-24 overflow-visible rounded-lg border p-2 transition-all duration-500 hover:z-20 sm:min-h-40 sm:rounded-[0.85rem] sm:p-4 ${
                             revealed
