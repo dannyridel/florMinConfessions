@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { isMockPreview } from "./preview";
 
 export type DailyEntry = {
   date_slug: string;
@@ -9,9 +10,22 @@ export type DailyEntry = {
   owner_id: string;
 };
 
+export type DailyResponse = {
+  date_slug: string;
+  video_url: string;
+  spotify_url: string | null;
+  transcript: string;
+};
+
 type Database = {
   public: {
     Tables: {
+      daily_responses: {
+        Row: DailyResponse;
+        Insert: DailyResponse;
+        Update: Partial<DailyResponse>;
+        Relationships: [];
+      };
       daily_entries: {
         Row: DailyEntry;
         Insert: DailyEntry;
@@ -30,7 +44,7 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 export const supabase =
-  supabaseUrl && supabaseAnonKey
+  !isMockPreview && supabaseUrl && supabaseAnonKey
     ? createClient<Database>(supabaseUrl, supabaseAnonKey, {
         auth: { storage: window.sessionStorage },
       })
