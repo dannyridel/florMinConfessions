@@ -1,5 +1,8 @@
 # Return transmissions setup
 
+For deployment ownership, all pending settings, blockers, and live acceptance checks,
+see [the deployment handoff](HANDOFF.md).
+
 ## Local mock preview (no credentials)
 
 Run `npm run dev -- --port 5173` from the repository folder, then open
@@ -25,6 +28,48 @@ server; the query parameter cannot activate it in a production build.
 Both accounts can read revealed original entries. Only the entry owner can create/edit the reply. The partner can retrieve it only at `revealed_at + interval '24 hours'`. This includes the last day; late submissions are immediately visible. Reply edits remain allowed after release. Loom's own link permissions apply independently of the website's release rules.
 
 ## Slack delivery
+
+### Placeholder settings (fill in when project access is available)
+
+No new Supabase project is needed. All deployment steps below target the existing
+app's project. The checked-in values are stubs; nothing has been deployed or enabled.
+
+| Setting | Fill in later | Where it goes |
+| --- | --- | --- |
+| `PROJECT_REF` | Existing Supabase project reference from its dashboard URL | CLI `--project-ref` argument |
+| `SLACK_WEBHOOK_URL` | Incoming webhook URL for the shared channel | Edge Function secrets only |
+| `FMC_SITE_URL` | Full deployed app base URL, including `/florMinConfessions/` | Edge Function secrets |
+| `RETURN_DELIVERY_SECRET` | Generate a random secret of at least 32 characters | Edge Function secrets |
+| `fmc_project_url` | `https://PROJECT_REF.supabase.co` | Supabase Vault |
+| `fmc_return_delivery_secret` | Exactly the same value as `RETURN_DELIVERY_SECRET` | Supabase Vault |
+| `DANIEL_AUTH_UUID`, `HER_AUTH_UUID` | Existing project's two Auth user IDs | Account pairing SQL above, if not already paired |
+
+Copy `functions/.env.example` to `functions/.env.delivery` and replace all three
+values there. The copy is ignored by Git. Generate the delivery secret with a password
+manager; the stub is only a placeholder, never a production credential. Supabase
+provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` automatically in the deployed
+function; do not add those to the frontend or copy them from the maintainer.
+
+After the migrations below have been applied, an authenticated Supabase CLI can
+upload the settings and deploy without linking or pushing the entire database:
+
+```sh
+supabase secrets set --env-file supabase/functions/.env.delivery --project-ref YOUR_PROJECT_REF
+supabase functions deploy deliver-return-transmissions --project-ref YOUR_PROJECT_REF --no-verify-jwt
+```
+
+For the scheduler, enable Cron (`pg_cron`), `pg_net`, and Vault in the existing
+project, then create the two Vault secrets listed above. Run
+`setup/schedule-return-transmissions.sql` in its SQL editor **last**. It checks for
+missing/stub scheduler settings before enabling the named once-per-minute job.
+Re-running the script updates that job. The script includes inspection and pause
+commands. The Vault secret and Edge Function secret must match exactly.
+
+Enabling the job sends any already-released, undelivered replies as well as future
+ones. Verify the destination channel and review the pending replies before enabling.
+Live Slack delivery and database permissions still need the acceptance checks below.
+
+### Deployment checklist
 
 1. Create an incoming webhook for your shared Slack channel.
 2. Apply `migrations/202612130002_slack_delivery.sql` after the first migration.
