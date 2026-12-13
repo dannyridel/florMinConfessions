@@ -2,6 +2,16 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { createPortal } from "react-dom";
 import type { Session } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase, type DailyEntry } from "./lib/supabase";
+import ReturnTransmission from "./ReturnTransmission";
+import PreviewMedia from "./PreviewMedia";
+import {
+  isMockPreview,
+  PREVIEW_AUTHOR,
+  PREVIEW_PARTNER,
+  previewEntries,
+  previewResponses,
+  previewNow,
+} from "./lib/preview";
 
 const calendarDates = [
   ["DEC", "12", "SAT"],
@@ -511,12 +521,23 @@ function getDateFromHash(): CalendarDate | null {
 export default function App() {
   const [selectedDate, setSelectedDate] = useState<CalendarDate | null>(getDateFromHash);
   const [session, setSession] = useState<Session | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(!isMockPreview);
+  const [previewRole, setPreviewRole] = useState<"author" | "partner">("author");
+  const [previewLater, setPreviewLater] = useState(false);
+  const [mockResponses, setMockResponses] = useState(previewResponses);
+  const mockNow = previewNow + (previewLater ? 24 * 60 * 60 * 1000 : 0);
+  const userId = isMockPreview
+    ? previewRole === "author"
+      ? PREVIEW_AUTHOR
+      : PREVIEW_PARTNER
+    : session?.user.id;
   const [authError, setAuthError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [signInPending, setSignInPending] = useState(false);
-  const [dailyEntries, setDailyEntries] = useState<Record<string, DailyEntry>>({});
+  const [dailyEntries, setDailyEntries] = useState<Record<string, DailyEntry>>(
+    isMockPreview ? previewEntries : {},
+  );
   const [entriesLoading, setEntriesLoading] = useState(false);
   const [entriesError, setEntriesError] = useState<string | null>(null);
   const [visitedDates, setVisitedDates] = useState<Set<string>>(loadVisitedDates);
@@ -528,6 +549,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (isMockPreview) return;
     if (!supabase) {
       setAuthLoading(false);
       return;
@@ -562,6 +584,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (isMockPreview) return;
     const client = supabase;
     if (!client || !session) {
       setDailyEntries({});
@@ -611,17 +634,25 @@ export default function App() {
     ? getSpotifyTrackId(selectedEntry.spotify_url)
     : null;
 
-  const markDateVisited = (dateSlug: string) => {
-    if (visitedDates.has(dateSlug)) return;
+  useEffect(() => {
+    if (authLoading || !userId || entriesLoading || entriesError || !selectedDate || !selectedEntry)
+      return;
 
-    const nextVisitedDates = new Set(visitedDates).add(dateSlug);
-    setVisitedDates(nextVisitedDates);
+    const dateSlug = getDateSlug(selectedDate);
+    setVisitedDates((previousDates) => {
+      if (previousDates.has(dateSlug)) return previousDates;
+      return new Set(previousDates).add(dateSlug);
+    });
+  }, [authLoading, userId, entriesLoading, entriesError, selectedDate, selectedEntry]);
+
+  useEffect(() => {
     try {
-      window.localStorage.setItem(VISITED_DATES_STORAGE_KEY, JSON.stringify([...nextVisitedDates]));
+      if (!isMockPreview)
+        window.localStorage.setItem(VISITED_DATES_STORAGE_KEY, JSON.stringify([...visitedDates]));
     } catch (error: unknown) {
       console.error("Could not save visited dates to local storage.", error);
     }
-  };
+  }, [visitedDates]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -704,7 +735,49 @@ export default function App() {
       </header>
 
       <main className="relative z-10 flex-1">
-        {!isSupabaseConfigured && (
+        {isMockPreview && (
+          <aside
+            className="mx-auto max-w-7xl border-b border-cyan-100/20 bg-cyan-100/[0.06] px-5 py-5 text-sm text-cyan-50 sm:px-8"
+            aria-label="Mock preview controls"
+          >
+            <p className="font-medium">Local mock preview</p>
+            <p className="mt-1 text-xs leading-5 text-violet-100/65">
+              Sample content only. Edits reset on reload. No Supabase, Slack, or external media
+              requests.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-4">
+              <label>
+                View as
+                <select
+                  className="ml-2 rounded border border-cyan-100/30 bg-[#140322] p-2"
+                  value={previewRole}
+                  onChange={(event) => setPreviewRole(event.target.value as "author" | "partner")}
+                >
+                  <option value="author">Me · reply author</option>
+                  <option value="partner">Her · recipient</option>
+                </select>
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={previewLater}
+                  onChange={(event) => setPreviewLater(event.target.checked)}
+                />
+                Advance time by 24 hours
+              </label>
+              <a className="underline underline-offset-4" href="#/date/dec-12">
+                Delivered sample
+              </a>
+              <a className="underline underline-offset-4" href="#/date/dec-13">
+                Queued sample
+              </a>
+              <a className="underline underline-offset-4" href="#calendar">
+                Calendar
+              </a>
+            </div>
+          </aside>
+        )}
+        {!isSupabaseConfigured && !isMockPreview && (
           <section className="mx-auto max-w-xl px-5 py-24 text-center">
             <h1 className="text-2xl font-light">Supabase setup needed</h1>
             <p className="mt-4 text-sm leading-6 text-violet-100/60">
@@ -768,7 +841,7 @@ export default function App() {
           </section>
         )}
 
-        {session && (
+        {userId && (
           <>
             {authError && (
               <p className="mx-auto max-w-7xl px-5 pt-6 text-sm text-rose-200" role="alert">
@@ -837,7 +910,6 @@ export default function App() {
                         <a
                           key={dateSlug}
                           href={revealed ? `#/date/${dateSlug}` : undefined}
-                          onClick={revealed ? () => markDateVisited(dateSlug) : undefined}
                           aria-disabled={!revealed}
                           className={`group relative min-h-24 overflow-visible rounded-lg border p-2 transition-all duration-500 hover:z-20 sm:min-h-40 sm:rounded-[0.85rem] sm:p-4 ${
                             revealed
@@ -970,62 +1042,92 @@ export default function App() {
                       This day has not been revealed yet. Come back at its scheduled time.
                     </p>
                   ) : (
-                    <div className="grid gap-4 lg:grid-cols-[1.65fr_1fr]">
-                      <article className="overflow-hidden rounded-2xl border border-violet-200/20 bg-violet-200/[0.04] p-3 shadow-[0_24px_80px_rgba(5,0,14,.4)] backdrop-blur-sm">
-                        <div className="overflow-hidden rounded-xl border border-violet-200/10 bg-[#090111]">
-                          {videoPreviewUrl ? (
-                            <iframe
-                              className="aspect-video w-full"
-                              title="Daily video on Google Drive"
-                              src={videoPreviewUrl}
-                              allow="autoplay; fullscreen"
-                              allowFullScreen
-                              loading="lazy"
-                            />
-                          ) : (
-                            <p className="p-8 text-sm text-rose-100" role="alert">
-                              Add a Google Drive share link with access set to “Anyone with the
-                              link” for this video.
+                    <>
+                      <div className="grid gap-4 lg:grid-cols-[1.65fr_1fr]">
+                        <article className="overflow-hidden rounded-2xl border border-violet-200/20 bg-violet-200/[0.04] p-3 shadow-[0_24px_80px_rgba(5,0,14,.4)] backdrop-blur-sm">
+                          <div className="overflow-hidden rounded-xl border border-violet-200/10 bg-[#090111]">
+                            {isMockPreview ? (
+                              <PreviewMedia kind="video" title="Her original transmission" />
+                            ) : videoPreviewUrl ? (
+                              <iframe
+                                className="aspect-video w-full"
+                                title="Daily video on Google Drive"
+                                src={videoPreviewUrl}
+                                allow="autoplay; fullscreen"
+                                allowFullScreen
+                                loading="lazy"
+                              />
+                            ) : (
+                              <p className="p-8 text-sm text-rose-100" role="alert">
+                                Add a Google Drive share link with access set to “Anyone with the
+                                link” for this video.
+                              </p>
+                            )}
+                          </div>
+                        </article>
+
+                        <div className="grid gap-4">
+                          <article className="rounded-2xl border border-violet-200/20 bg-violet-200/[0.04] p-6 shadow-[0_18px_55px_rgba(5,0,14,.28)]">
+                            <p className="text-[0.65rem] uppercase tracking-[0.22em] text-white/45">
+                              Listen
                             </p>
-                          )}
+                            {isMockPreview ? (
+                              <PreviewMedia kind="song" title="Her song of the day" />
+                            ) : spotifyTrackId ? (
+                              <iframe
+                                className="mt-5 block w-full rounded-xl"
+                                title="Daily song on Spotify"
+                                src={`https://open.spotify.com/embed/track/${spotifyTrackId}?utm_source=generator`}
+                                width="100%"
+                                height="152"
+                                style={{ border: 0 }}
+                                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                                loading="lazy"
+                              />
+                            ) : selectedEntry.spotify_url ? (
+                              <p className="mt-5 text-sm text-white/45">
+                                This Spotify link can’t be embedded. Add a Spotify track link.
+                              </p>
+                            ) : (
+                              <p className="mt-5 text-sm text-white/45">
+                                No song added for this date.
+                              </p>
+                            )}
+                          </article>
+
+                          <article className="rounded-2xl border border-violet-200/20 bg-violet-200/[0.04] p-6 shadow-[0_18px_55px_rgba(5,0,14,.28)]">
+                            <p className="text-[0.65rem] uppercase tracking-[0.22em] text-white/45">
+                              Question of the day
+                            </p>
+                            <HoldToRevealQuestion question={selectedEntry.daily_question} />
+                          </article>
                         </div>
-                      </article>
-
-                      <div className="grid gap-4">
-                        <article className="rounded-2xl border border-violet-200/20 bg-violet-200/[0.04] p-6 shadow-[0_18px_55px_rgba(5,0,14,.28)]">
-                          <p className="text-[0.65rem] uppercase tracking-[0.22em] text-white/45">
-                            Listen
-                          </p>
-                          {spotifyTrackId ? (
-                            <iframe
-                              className="mt-5 block w-full rounded-xl"
-                              title="Daily song on Spotify"
-                              src={`https://open.spotify.com/embed/track/${spotifyTrackId}?utm_source=generator`}
-                              width="100%"
-                              height="152"
-                              style={{ border: 0 }}
-                              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                              loading="lazy"
-                            />
-                          ) : selectedEntry.spotify_url ? (
-                            <p className="mt-5 text-sm text-white/45">
-                              This Spotify link can’t be embedded. Add a Spotify track link.
-                            </p>
-                          ) : (
-                            <p className="mt-5 text-sm text-white/45">
-                              No song added for this date.
-                            </p>
-                          )}
-                        </article>
-
-                        <article className="rounded-2xl border border-violet-200/20 bg-violet-200/[0.04] p-6 shadow-[0_18px_55px_rgba(5,0,14,.28)]">
-                          <p className="text-[0.65rem] uppercase tracking-[0.22em] text-white/45">
-                            Question of the day
-                          </p>
-                          <HoldToRevealQuestion question={selectedEntry.daily_question} />
-                        </article>
                       </div>
-                    </div>
+                      <ReturnTransmission
+                        key={`${userId}:${selectedEntry.date_slug}:${isMockPreview ? previewLater : "live"}`}
+                        entry={selectedEntry}
+                        userId={userId}
+                        getSpotifyTrackId={getSpotifyTrackId}
+                        preview={
+                          isMockPreview
+                            ? {
+                                now: mockNow,
+                                response:
+                                  userId === selectedEntry.owner_id ||
+                                  mockNow >=
+                                    new Date(selectedEntry.revealed_at).getTime() + 86400000
+                                    ? (mockResponses[selectedEntry.date_slug] ?? null)
+                                    : null,
+                                onSave: (response) =>
+                                  setMockResponses((previous) => ({
+                                    ...previous,
+                                    [response.date_slug]: response,
+                                  })),
+                              }
+                            : undefined
+                        }
+                      />
+                    </>
                   )}
                 </div>
               </section>
