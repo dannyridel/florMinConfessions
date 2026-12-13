@@ -134,8 +134,8 @@ export default function ReturnTransmission({
       setEditing(false);
       setNotice(
         Date.now() >= release.getTime()
-          ? "Return transmission delivered."
-          : "Return transmission queued.",
+          ? "Return transmission saved. Slack delivery runs separately on the scheduler."
+          : "Return transmission queued. It will save the reply and Slack delivery will run separately after release.",
       );
     } catch (failure) {
       setError(

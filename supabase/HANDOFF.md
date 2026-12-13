@@ -1,5 +1,16 @@
 # Return transmissions and Slack delivery handoff
 
+## Resolved deployment inputs
+
+- Existing Supabase project reference: `qqjwfquxizbiesfcbvab`
+- MeowMeow Auth UUID: `ed2e3933-d02e-43c3-99ad-b766343613a7`
+- Meow Auth UUID: `f0c73848-a68d-4133-b108-bced2cdafe49`
+- Full frontend URL: `https://rrrenai.github.io/florMinConfessions/`
+
+The Slack webhook was supplied outside this file. It must be treated as a secret and
+entered only in Supabase Edge Function secrets. Before deployment, revoke/replace the
+webhook if it was shared anywhere that can be viewed by unintended people.
+
 ## Current status
 
 The branch implements the return-transmission form, saved Loom link, optional Spotify

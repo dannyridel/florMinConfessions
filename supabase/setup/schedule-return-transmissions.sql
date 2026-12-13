@@ -25,6 +25,10 @@ end;
 $$;
 
 -- Re-running updates the named job instead of creating another schedule.
+select cron.unschedule(jobid)
+from cron.job
+where jobname = 'fmc-deliver-return-transmissions';
+
 select cron.schedule(
   'fmc-deliver-return-transmissions',
   '* * * * *',
