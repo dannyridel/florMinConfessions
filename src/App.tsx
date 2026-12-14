@@ -690,15 +690,15 @@ export default function App() {
     <div className="min-h-screen flex flex-col overflow-hidden bg-[#10021f] text-white selection:bg-violet-200 selection:text-[#140322]">
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_15%_8%,rgba(109,40,217,.34),transparent_34%),radial-gradient(ellipse_at_88%_38%,rgba(126,34,206,.24),transparent_30%),radial-gradient(ellipse_at_48%_90%,rgba(76,29,149,.32),transparent_42%),linear-gradient(180deg,#140326_0%,#0b0315_52%,#130323_100%)]" />
-        <div className="absolute -left-48 top-24 h-[34rem] w-[34rem] rounded-full bg-fuchsia-500/10 blur-[130px]" />
-        <div className="absolute -right-40 top-[35rem] h-[32rem] w-[32rem] rounded-full bg-violet-400/10 blur-[150px]" />
+        <div className="absolute -left-48 top-24 h-[34rem] w-[34rem] rounded-full bg-fuchsia-500/10 blur-[56px] sm:blur-[130px]" />
+        <div className="absolute -right-40 top-[35rem] h-[32rem] w-[32rem] rounded-full bg-violet-400/10 blur-[64px] sm:blur-[150px]" />
         <div className="absolute inset-0 opacity-55 [background-image:radial-gradient(circle_at_12%_18%,rgba(255,255,255,.9)_0_1px,transparent_1.5px),radial-gradient(circle_at_72%_28%,rgba(221,214,254,.8)_0_1px,transparent_1.4px),radial-gradient(circle_at_38%_74%,rgba(255,255,255,.75)_0_1px,transparent_1.3px),radial-gradient(circle_at_88%_84%,rgba(196,181,253,.8)_0_1px,transparent_1.5px)] [background-size:190px_170px,240px_210px,170px_230px,260px_190px]" />
         <div className="absolute left-1/2 top-72 h-[52rem] w-[52rem] -translate-x-1/2 rounded-full border border-violet-300/[0.06]" />
         <div className="absolute left-1/2 top-[25rem] h-[34rem] w-[72rem] -translate-x-1/2 rotate-[-12deg] rounded-[50%] border border-fuchsia-100/[0.055]" />
         <div className="absolute inset-0 opacity-[0.028] [background-image:linear-gradient(rgba(255,255,255,.7)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.7)_1px,transparent_1px)] [background-size:80px_80px]" />
       </div>
 
-      <header className="relative z-10 border-b border-violet-200/15 bg-[#10021f]/60 shadow-[0_1px_35px_rgba(109,40,217,.12)] backdrop-blur-2xl">
+      <header className="relative z-10 border-b border-violet-200/15 bg-[#10021f]/60 shadow-[0_1px_35px_rgba(109,40,217,.12)] backdrop-blur-sm sm:backdrop-blur-2xl">
         <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-5 py-5 sm:px-8 lg:px-12">
           <a
             href="#calendar"
