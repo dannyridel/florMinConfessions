@@ -720,7 +720,7 @@ export default function App() {
               <span className="absolute inline-flex h-full w-full rounded-full bg-cyan-200 opacity-60 shadow-[0_0_12px_rgba(165,243,252,.85)]" />
               <span className="relative m-auto h-1 w-1 rounded-full bg-white" />
             </span>
-            Reveals daily at 8:00 AM PST
+            Reveals daily at 5:00 AM PST
           </div>
           {session && (
             <button
